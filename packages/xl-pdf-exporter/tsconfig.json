@@ -20,12 +20,10 @@
     "declarationDir": "types",
     "composite": true,
     "skipLibCheck": true,
-    "emitDeclarationOnly": true,
-    "paths": {
-      "@shared/*": ["../../shared/*"]
-    }
+    "emitDeclarationOnly": true
   },
   "include": ["src"],
+  "exclude": ["src/**/*.test.*"],
   "references": [
     {
       "path": "../core"
@@ -38,9 +36,6 @@
     },
     {
       "path": "../xl-typst-exporter"
-    },
-    {
-      "path": "../../shared"
     }
   ]
 }

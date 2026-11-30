@@ -1,3 +1,4 @@
+import { isDOMNode } from "@blocknote/core";
 import { LinkToolbarExtension } from "@blocknote/core/extensions";
 import { flip, offset, safePolygon } from "@floating-ui/react";
 import { Range } from "@tiptap/core";
@@ -106,7 +107,7 @@ export const LinkToolbarController = (props: {
         return;
       }
 
-      if (!(event.target instanceof HTMLElement)) {
+      if (!isDOMNode(event.target)) {
         return;
       }
 
@@ -199,11 +200,10 @@ export const LinkToolbarController = (props: {
     [editor, link, props.floatingUIOptions, toolbarOpen, toolbarPositionFrozen],
   );
 
+  const linkElement = link?.element;
   const reference = useMemo<GenericPopoverReference | undefined>(
-    () => (link?.element ? { element: link.element } : undefined),
-    // The reference tracks the DOM node, not other link metadata.
-    // eslint-disable-next-line react/preserve-manual-memoization
-    [link?.element],
+    () => (linkElement ? { element: linkElement } : undefined),
+    [linkElement],
   );
 
   if (!isEditable) {

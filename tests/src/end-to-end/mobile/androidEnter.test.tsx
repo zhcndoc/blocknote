@@ -8,11 +8,6 @@ import {
   EDITOR_SELECTOR,
 } from "../../utils/const.js";
 import { focusOnEditor, waitForSelector } from "../../utils/editor.js";
-import type { ImeCompositionCommand } from "../../utils/imeComposition.js";
-
-const browserCommands = commands as typeof commands & {
-  imeComposition: ImeCompositionCommand;
-};
 
 // Runs in the "android" and "ios" browser instances (mobile UA + touch
 // emulation at context level, see vite.config.browser.ts), which make
@@ -75,10 +70,10 @@ describe("Enter on Android", () => {
   });
 
   // The IME route: Chromium's commit path delivers a newline as a trusted
-  // `beforeinput: insertText` with `data: "\n"` and no keypress (a keyboard
-  // committing Enter through `commitText("\n")`); its default action is the
-  // paragraph split prosemirror-view reads back. Driven through the real IME
-  // pipeline over CDP.
+  // `beforeinput: insertText` with `data: "\n"` and no keydown (a keyboard
+  // committing Enter through `commitText("\n")`). BlockNote routes this
+  // through its Enter shortcuts. Drive it through the real IME pipeline
+  // over CDP.
   test.skipIf(!/android/i.test(navigator.userAgent))(
     "IME-committed newline (insertText) splits the block",
     async () => {
@@ -90,7 +85,7 @@ describe("Enter on Android", () => {
         BLOCK_CONTAINER_SELECTOR,
       ).length;
 
-      await browserCommands.imeComposition([{ type: "commit", text: "\n" }]);
+      await commands.imeComposition([{ type: "commit", text: "\n" }]);
 
       await vi.waitFor(() => {
         const blocks = document.querySelectorAll(

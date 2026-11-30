@@ -19,15 +19,8 @@
     "declarationDir": "types",
     "composite": true,
     "skipLibCheck": true,
-    "emitDeclarationOnly": true,
-    "paths": {
-      "@shared/*": ["../../shared/*"]
-    }
+    "emitDeclarationOnly": true
   },
   "include": ["src"],
-  "references": [
-    {
-      "path": "../../shared"
-    }
-  ]
+  "exclude": ["src/**/*.test.*"]
 }

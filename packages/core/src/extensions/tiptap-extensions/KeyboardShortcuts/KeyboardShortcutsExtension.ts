@@ -1,7 +1,9 @@
 import { type ChainedCommands, Extension } from "@tiptap/core";
-import { Fragment, type Node } from "prosemirror-model";
+import { GapCursor } from "@tiptap/pm/gapcursor";
+import { Fragment, type Node, type ResolvedPos } from "prosemirror-model";
 import {
   NodeSelection,
+  Plugin,
   Selection,
   TextSelection,
   Transaction,
@@ -17,6 +19,7 @@ import {
   unnestBlock,
 } from "../../../api/blockManipulation/commands/nestBlock/nestBlock.js";
 import { fixLayoutBlocksById } from "../../../api/blockManipulation/layoutBlocks/fixLayoutBlock.js";
+import { blockToNode } from "../../../api/nodeConversions/blockToNode.js";
 import { nodeToBlock } from "../../../api/nodeConversions/nodeToBlock.js";
 import { isLayoutNode } from "../../../schema/blocks/children.js";
 import { splitBlockCommand } from "../../../api/blockManipulation/commands/splitBlock/splitBlock.js";
@@ -30,6 +33,7 @@ import {
   getBlockInfoAt,
   getBlockInfoFromNode,
   getBlockInfoFromSelection,
+  getBlockInfoNearPos,
   getLastDescendantBlockInfo,
   getNextBlockInfo,
   getParentBlockInfo,
@@ -40,6 +44,21 @@ import { BlockNoteEditor } from "../../../editor/BlockNoteEditor.js";
 import { hasInputRule } from "../../../editor/inputRules.js";
 import { FilePanelExtension } from "../../FilePanel/FilePanel.js";
 import { FormattingToolbarExtension } from "../../FormattingToolbar/FormattingToolbar.js";
+import { LiveAnnouncerExtension } from "../../LiveAnnouncer/LiveAnnouncer.js";
+import { MultipleNodeSelection } from "../../SideMenu/MultipleNodeSelection.js";
+
+// How deeply the block at `$pos` is nested, counting top-level blocks as level
+// 1. Layout blocks (e.g. columns) aren't block containers, so a block inside
+// them stays at the level it visually sits at.
+function nestingLevel($pos: ResolvedPos) {
+  let level = 0;
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if ($pos.node(depth).type.name === "blockContainer") {
+      level++;
+    }
+  }
+  return level;
+}
 
 // Move a block across a layout block boundary, repair its former ancestors, and
 // map the caret through any repairs that change the insertion position.
@@ -87,6 +106,48 @@ export const KeyboardShortcutsExtension = Extension.create<{
   selectAllBehavior: "block-first" | "document";
 }>({
   priority: 50,
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          handleDOMEvents: {
+            beforeinput(view, event) {
+              const window = view.dom.ownerDocument.defaultView;
+              if (
+                !view.editable ||
+                !event.cancelable ||
+                event.isComposing ||
+                event.inputType !== "insertText" ||
+                event.data !== "\n" ||
+                !window ||
+                !/Android.*Chrome\//i.test(window.navigator.userAgent)
+              ) {
+                return false;
+              }
+
+              // Android IMEs can commit Enter as text without a keydown.
+              // ProseMirror's DOM fallback skips it after a previously
+              // dispatched key, so route this commit through the Enter keymap.
+              const enter = new window.KeyboardEvent("keydown", {
+                key: "Enter",
+                keyCode: 13,
+              });
+              if (
+                !view.someProp("handleKeyDown", (handler) =>
+                  handler(view, enter),
+                )
+              ) {
+                return false;
+              }
+              event.preventDefault();
+              return true;
+            },
+          },
+        },
+      }),
+    ];
+  },
 
   // TODO: The shortcuts need a refactor. Do we want to use a command priority
   //  design as there is now, or clump the logic into a single function?
@@ -640,6 +701,35 @@ export const KeyboardShortcutsExtension = Extension.create<{
 
     const handleEnter = (withShift = false) => {
       return this.editor.commands.first(({ commands, tr }) => [
+        // A gap is between blocks, not inside the nearest empty block. Arrow
+        // navigation can place it just inside a blockContainer, before its
+        // content node; insert outside that wrapper without moving its children.
+        () =>
+          commands.command(({ state, tr, dispatch }) => {
+            if (!(state.selection instanceof GapCursor)) {
+              return false;
+            }
+            let $pos = state.selection.$from;
+            if ($pos.parent.type.name === "blockContainer") {
+              if ($pos.parentOffset === 0) {
+                $pos = state.doc.resolve($pos.before());
+              } else if ($pos.parentOffset === $pos.parent.content.size) {
+                $pos = state.doc.resolve($pos.after());
+              }
+            }
+            const blockType = state.schema.nodes["blockContainer"];
+            const index = $pos.index();
+            if (!$pos.parent.canReplaceWith(index, index, blockType)) {
+              return false;
+            }
+            if (dispatch) {
+              const block = blockToNode({ type: "paragraph" }, state.schema);
+              tr.insert($pos.pos, block)
+                .setSelection(TextSelection.create(tr.doc, $pos.pos + 2))
+                .scrollIntoView();
+            }
+            return true;
+          }),
         // Resets an empty block (`keyboard.resetsTo`) if it resets on Enter
         // (`keyboard.emptyEnterResets`), e.g. an empty list item turns into a
         // paragraph. Its children stay.
@@ -1030,7 +1120,26 @@ export const KeyboardShortcutsExtension = Extension.create<{
         // Let the browser navigate into and out of an open toolbar.
         return false;
       }
-      return shift ? unnestBlock(editor) : nestBlock(editor);
+      const previousDoc = editor.prosemirrorState.doc;
+      const moved = shift ? unnestBlock(editor) : nestBlock(editor);
+      const state = editor.prosemirrorState;
+      // Commands can return true even when onBeforeChange rejects the change.
+      if (moved && state.doc !== previousDoc) {
+        // The indent is only visible, so tell screen readers about it too
+        // (#2812).
+        const { block_nesting } = editor.dictionary;
+        // Whole-block selections start outside the block's own container.
+        const { block } = getBlockInfoNearPos(state, state.selection.from);
+        const level = nestingLevel(state.doc.resolve(block.beforePos + 1));
+        editor
+          .getExtension(LiveAnnouncerExtension)
+          ?.announce(
+            shift
+              ? block_nesting.outdented(level)
+              : block_nesting.indented(level),
+          );
+      }
+      return moved;
     }
 
     return {
@@ -1060,12 +1169,12 @@ export const KeyboardShortcutsExtension = Extension.create<{
 
         // By default, the first `Mod-a` selects the current block's content,
         // and any subsequent `Mod-a` expands the selection to the whole
-        // document. We use `TextSelection`s rather than an `AllSelection` for the
-        // whole-document case as the latter creates from/to positions outside a
-        // block, causing errors when calling e.g. `getBlock`.
-        const wholeDocSelection = TextSelection.between(
-          Selection.atStart(doc).$from,
-          Selection.atEnd(doc).$to,
+        // document. Keep the selection inside the root block group rather than
+        // using an `AllSelection`, whose endpoints sit outside the blocks.
+        const wholeDocSelection = MultipleNodeSelection.create(
+          doc,
+          1,
+          doc.content.size - 1,
         );
 
         if (this.options.selectAllBehavior === "document") {

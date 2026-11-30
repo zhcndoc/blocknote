@@ -28,6 +28,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        <link rel="ard" href="/.well-known/ard.json" />
         <Script async src="https://www.zhcndoc.com/js/common.js"></Script>
         <Script id="wwads-inject" strategy="afterInteractive">
           {`

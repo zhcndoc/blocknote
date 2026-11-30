@@ -14,6 +14,7 @@ BlockNote 提供了多个事件回调，允许您响应编辑器中的变化。�
 - **编辑器生命周期** - 编辑器创建、挂载、卸载等时触发
 - **内容变化** - 插入、更新或删除区块时触发
 - **选择变化** - 光标位置或选择范围发生变化时触发
+- **可编辑状态变化** - 编辑器变为可编辑或只读时触发
 - **焦点变化** - 焦点进入或离开编辑器时触发
 
 ## `onMount`
@@ -52,6 +53,25 @@ editor.onSelectionChange((editor) => {
   console.log("文本光标位置：", textCursorPosition);
 });
 ```
+
+## `onEditableChange`
+
+`onEditableChange` 回调接收一个布尔值，与 `editor.isEditable` 一致，表示编辑器当前是否可编辑。只有该值发生变化时才会调用回调，例如某项功能暂时禁止编辑时。
+
+回调从状态变化时开始触发。请读取 `editor.isEditable` 获取订阅时的初始状态。
+
+```typescript
+console.log("Initially editable:", editor.isEditable);
+
+const unsubscribe = editor.onEditableChange((editable) => {
+  console.log("Editor is editable:", editable);
+});
+
+// When you no longer need the listener:
+unsubscribe();
+```
+
+可编辑状态变化只影响编辑权限，文档内容保持原样，`onChange` 也不会触发。
 
 ## `onFocusChange`
 

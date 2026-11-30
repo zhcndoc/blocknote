@@ -20,9 +20,9 @@ import {
   TextProps,
   View,
 } from "@react-pdf/renderer";
-import { corsProxyResolveFileUrl } from "@shared/api/corsProxy.js";
+import { corsProxyResolveFileUrl } from "../corsProxy.js";
 import { Fragment } from "react";
-import { loadFontDataUrl } from "../../../../shared/util/fileUtil.js";
+import { loadFontDataUrl } from "../fontFile.js";
 
 import { Style } from "./types.js";
 
@@ -169,13 +169,20 @@ export class PDFExporter<
   ): Promise<React.ReactElement<Text>[]> {
     const ret: React.ReactElement<Text>[] = [];
     let numberedListIndex = 0;
+    let previousBlockType: string | undefined;
 
     for (const b of blocks) {
       if (b.type === "numberedListItem") {
-        numberedListIndex++;
+        // Like in the editor, only the first item of a list sets its start
+        // number, and a start of 0 counts as 1.
+        numberedListIndex =
+          previousBlockType === "numberedListItem"
+            ? numberedListIndex + 1
+            : (b.props.start as number | undefined) || 1;
       } else {
         numberedListIndex = 0;
       }
+      previousBlockType = b.type;
       const children = await this.transformBlocks(b.children, nestingLevel + 1);
       const self = await this.mapBlock(
         b,
@@ -228,7 +235,7 @@ export class PDFExporter<
       Font.registerEmojiSource(this.options.emojiSource);
     }
     let font = await loadFontDataUrl(
-      await import("@shared/assets/fonts/inter/Inter_18pt-Regular.ttf"),
+      await import("../../../../shared/assets/fonts/inter/Inter_18pt-Regular.ttf"),
     );
     Font.register({
       family: "Inter",
@@ -236,7 +243,7 @@ export class PDFExporter<
     });
 
     font = await loadFontDataUrl(
-      await import("@shared/assets/fonts/inter/Inter_18pt-Italic.ttf"),
+      await import("../../../../shared/assets/fonts/inter/Inter_18pt-Italic.ttf"),
     );
     Font.register({
       family: "Inter",
@@ -245,7 +252,7 @@ export class PDFExporter<
     });
 
     font = await loadFontDataUrl(
-      await import("@shared/assets/fonts/inter/Inter_18pt-Bold.ttf"),
+      await import("../../../../shared/assets/fonts/inter/Inter_18pt-Bold.ttf"),
     );
     Font.register({
       family: "Inter",
@@ -254,7 +261,7 @@ export class PDFExporter<
     });
 
     font = await loadFontDataUrl(
-      await import("@shared/assets/fonts/inter/Inter_18pt-BoldItalic.ttf"),
+      await import("../../../../shared/assets/fonts/inter/Inter_18pt-BoldItalic.ttf"),
     );
     Font.register({
       family: "Inter",
@@ -264,7 +271,7 @@ export class PDFExporter<
     });
 
     font = await loadFontDataUrl(
-      await import("@shared/assets/fonts/GeistMono-Regular.ttf"),
+      await import("../../../../shared/assets/fonts/GeistMono-Regular.ttf"),
     );
     Font.register({
       family: "GeistMono",

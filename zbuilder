@@ -10,10 +10,23 @@ COPY . .
 
 RUN pnpm install --frozen-lockfile
 
-ARG NEXT_BUILD_NODE_OPTIONS=--max-old-space-size=6144
-ENV NEXT_BUILD_NODE_OPTIONS=${NEXT_BUILD_NODE_OPTIONS}
+RUN pnpm exec vp run --filter 'docs...' build \
+    && pnpm --filter @blocknote/dev-scripts run gen
 
-RUN pnpm --filter docs run build:vercel
+WORKDIR /app/docs
+
+# Run type checking and the two Next.js build phases in separate processes
+# so the compiler releases its memory before static generation.
+# The example generator rewrites example manifests after the frozen install.
+RUN pnpm --config.verify-deps-before-run=ignore run types:check
+
+ARG NEXT_BUILD_NODE_OPTIONS=--max-old-space-size=6144
+ENV NODE_OPTIONS=${NEXT_BUILD_NODE_OPTIONS}
+# Limit memory use when multiple workers generate static pages.
+ARG NEXT_BUILD_WORKERS=2
+
+RUN pnpm --config.verify-deps-before-run=ignore exec next build --experimental-build-mode compile
+RUN pnpm --config.verify-deps-before-run=ignore exec next build --experimental-build-mode generate
 
 FROM node:24-bookworm-slim
 

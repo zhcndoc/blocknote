@@ -19,21 +19,16 @@
     "declarationDir": "types",
     "emitDeclarationOnly": true,
     "composite": true,
-    "skipLibCheck": true,
-    "paths": {
-      "@shared/*": ["../../shared/*"]
-    }
+    "skipLibCheck": true
   },
   "include": ["src"],
+  "exclude": ["src/**/*.test.*"],
   "references": [
     {
       "path": "../core"
     },
     {
       "path": "../react"
-    },
-    {
-      "path": "../../shared"
     }
   ]
 }

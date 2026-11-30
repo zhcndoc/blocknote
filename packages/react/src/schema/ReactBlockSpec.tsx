@@ -12,6 +12,7 @@ import {
   Extension,
   ExtensionFactoryInstance,
   ExtractBlockConfigFromConfigOrCreator,
+  isDOMHTMLElement,
   markFrameSlot,
   mergeCSSClasses,
   nodeToBlock,
@@ -37,6 +38,7 @@ import {
 } from "react";
 import { renderToDOMSpec } from "./@util/ReactRenderUtil.js";
 import { useNodeViewBlock } from "./useNodeViewBlock.js";
+import { useNodeViewEditability } from "./useNodeViewEditability.js";
 
 // this file is mostly analogoues to `customBlocks.ts`, but for React blocks
 
@@ -399,7 +401,7 @@ export function createReactBlockSpec<
     ) {
       markFrameSlot(slot);
       const root = slot.closest("[data-node-view-wrapper]")?.firstElementChild;
-      if (!(root instanceof HTMLElement)) {
+      if (!isDOMHTMLElement(root)) {
         throw new Error(
           "Layout block content must be inside its node view wrapper.",
         );
@@ -415,6 +417,7 @@ export function createReactBlockSpec<
     }
 
     function FrameNodeView(props: NodeViewProps) {
+      useNodeViewEditability(props.extension.options.editor);
       // This view belongs to the block's own node (the blockContainer, or the
       // layout block node), so its node is the block.
       const block = nodeToBlock(props.node, props.view.state.doc);
@@ -543,6 +546,7 @@ export function createReactBlockSpec<
                   this.blockContentDOMAttributes;
 
                 function BlockNodeView(props: NodeViewProps) {
+                  useNodeViewEditability(editor);
                   const block = useNodeViewBlock(props, initialBlock);
                   const ref = useReactNodeView().nodeViewContentRef;
                   if (!ref) {

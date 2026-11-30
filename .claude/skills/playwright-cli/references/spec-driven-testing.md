@@ -1,40 +1,42 @@
-# Spec-driven testing (计划 → 生成 → 修复)
+# Spec-driven testing (plan → generate → heal)
 
-使用 `playwright-cli` 编写和维护 Playwright 测试的端到端工作流。下面三个部分可以独立使用：
+For BlockNote repository tests, use [testing-skill](../../testing-skill/SKILL.md) and its [React component testing conventions](../../testing-skill/references/component-testing.md). The generic runner setup and one-test-per-file instructions here do not apply to BlockNote's Vitest browser suite.
 
-- **规划** — 探索应用，产出描述要测试内容的 spec 文件。
-- **生成** — 将 spec 转成 Playwright 测试文件。如果 spec 过于模糊或已过时，就更新它。
-- **修复** — 诊断失败测试，修正代码，并将 spec 与实际行为对齐。
+End-to-end workflow for authoring and maintaining Playwright tests using `playwright-cli`. The three sections below can be used independently:
 
-这三部分都依赖同一种机制：在后台运行 `npx playwright test --debug=cli`，然后用 `playwright-cli attach tw-XXXX` 交互式驱动暂停的页面。关于 debug/attach 机制，见 [playwright-tests.md](playwright-tests.md)；关于每个 `playwright-cli` 动作如何输出 Playwright TypeScript，见 [test-generation.md](test-generation.md)。
+- **Planning** — explore the app, produce a spec file describing what to test.
+- **Generate** — turn a spec into Playwright test files. Update the spec if it's vague or stale.
+- **Heal** — diagnose failing tests, fix the code, reconcile the spec with reality.
+
+All three lean on the same mechanic: run `npx playwright test --debug=cli` in the background, then `playwright-cli attach tw-XXXX` to drive the paused page interactively. See [playwright-tests.md](playwright-tests.md) for the debug/attach mechanics and [test-generation.md](test-generation.md) for how every `playwright-cli` action emits Playwright TypeScript.
 
 ---
 
-## 1. 规划
+## 1. Planning
 
-目标：产出一个 spec 文件（例如 `specs/<feature>.plan.md`），列出要测试的场景。**始终**把 spec 写入文件。
+Goal: produce a spec file (e.g. `specs/<feature>.plan.md`) that enumerates the scenarios to test. **Always** write the spec to a file.
 
-### 1.1 前置条件：工作区
+### 1.1 Prerequisite: workspace
 
-首先检查工作区是否安装了 Playwright：
+Check the workspace has Playwright installed before anything else:
 
 ```bash
-# 下面任一命令都可确认是工作区：
+# Either of these confirms a workspace:
 test -f playwright.config.ts || test -f playwright.config.js
 npx --no-install playwright --version
 ```
 
-如果没有安装 Playwright，就引导初始化并让用户选择默认项：
+If there is no Playwright install, bootstrap one and let the user pick the defaults:
 
 ```bash
 npm init playwright@latest
 ```
 
-### 1.2 前置条件：种子测试
+### 1.2 Prerequisite: seed test
 
-**种子测试** 是一个最小化测试，用来把页面带到每个场景开始时所需的状态：进入应用、完成必要登录、开启特性开关等。各场景都假设在种子之后从全新状态开始。`--debug=cli` 会暂停在这个测试内部，所以种子是每次规划和生成会话的起点。
+A **seed test** is a minimal test that lands the page in the state every scenario starts from: navigation to the app, any required login, feature flags, etc. Scenarios assume a fresh start _after_ the seed. `--debug=cli` pauses _inside_ this test, so the seed is where every planning and generation session begins.
 
-最低可行种子：
+Minimum viable seed:
 
 ```ts
 // tests/seed.spec.ts
@@ -45,7 +47,7 @@ test("seed", async ({ page }) => {
 });
 ```
 
-推荐做法——把导航下沉到 fixture 中，这样场景测试可以复用它：
+Preferred — push navigation into a fixture so scenario tests reuse it:
 
 ```ts
 // tests/fixtures.ts
@@ -69,49 +71,49 @@ test("seed", async ({ page }) => {
 });
 ```
 
-如果没有种子，就创建一个至少会导航到应用的种子。
+If no seed exists, create one that at least navigates to the app.
 
-### 1.3 探索应用
+### 1.3 Explore the app
 
-通过种子在后台启动应用并附加：
+Launch the app via the seed in the background and attach:
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
-# 等待出现 "Debugging Instructions" 和会话名 tw-XXXX
+# wait for "Debugging Instructions" and the session name tw-XXXX
 playwright-cli attach tw-XXXX
 ```
 
-先恢复执行，让种子测试完整跑完，然后探查应用：
+Resume so the seed runs, then probe the app:
 
 ```bash
-playwright-cli resume                   # 恢复以便种子测试完整运行
-playwright-cli snapshot                 # 交互元素清单
-playwright-cli click e5                 # 跟进某条流程
-playwright-cli eval "location.href"     # 读取 URL / 状态
-playwright-cli show --annotate          # 让用户指点某个元素
+playwright-cli resume                   # resume so that seed test runs fully
+playwright-cli snapshot                 # inventory of interactive elements
+playwright-cli click e5                 # follow a flow
+playwright-cli eval "location.href"     # read URL / state
+playwright-cli show --annotate          # ask the user to point at something
 ```
 
-梳理：
+Map out:
 
-- 交互区域（表单、按钮、列表、筛选器、弹窗）。
-- 端到端的主要用户旅程。
-- 边界情况：空状态、校验错误、超长输入、边界值。
-- 持久化：刷新、local/session storage、URL 片段。
-- 导航：哪些控件会改变 URL、前进/后退行为。
+- Interactive surfaces (forms, buttons, lists, filters, modals).
+- Primary user journeys end-to-end.
+- Edge cases: empty states, validation errors, very long input, boundary values.
+- Persistence: reload, local/session storage, URL fragments.
+- Navigation: which controls change the URL, back/forward behaviour.
 
-**重要**：不要直接用 playwright-cli 打开应用 URL，必须通过测试进入，以捕获其中任何自定义设置。
-**重要**：完成探索后停止后台测试。
+**Important**: Do not just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
+**Important**: Stop the background test when done exploring.
 
-### 1.4 写 spec 文件
+### 1.4 Write the spec file
 
-保存到 `specs/<feature>.plan.md`。使用以下结构：
+Save under `specs/<feature>.plan.md`. Use this structure:
 
 ```markdown
 # <Feature> Test Plan
 
 ## Application Overview
 
-<一段描述该功能做什么以及它为何重要的文字。>
+<One paragraph describing what the feature does and why it matters.>
 
 ## Test Scenarios
 
@@ -125,12 +127,12 @@ playwright-cli show --annotate          # 让用户指点某个元素
 
 **Steps:**
 
-1. <具体用户步骤>
-   - expect: <可观察到的结果>
-   - expect: <另一个可观察到的结果>
+1. <Concrete user step>
+   - expect: <observable outcome>
+   - expect: <another observable outcome>
 
-2. <下一步>
-   - expect: <结果>
+2. <Next step>
+   - expect: <outcome>
 
 #### 1.2. <next-scenario>
 
@@ -142,52 +144,52 @@ playwright-cli show --annotate          # 让用户指点某个元素
 ...
 ```
 
-指导原则：
+Guidelines:
 
-- 每个场景都独立，并从种子的全新状态开始——绝不要串联场景。
-- 场景名称使用 kebab-case，并与测试文件名一致（`should-add-single-todo` → `should-add-single-todo.spec.ts`）。
-- 覆盖 happy path、边界情况、校验、负向流程、持久化。
-- 用用户层面的步骤来写（“在输入框中输入 'Buy milk'”），不要用 API 层面的描述（“调用 `fill`”）。
-- 把可观察结果放在 `- expect:` 条目中；生成时每个条目都会变成断言。
+- Each scenario is independent and starts from the seed's fresh state — never chain scenarios.
+- Scenario names are kebab-case and match the test file name (`should-add-single-todo` → `should-add-single-todo.spec.ts`).
+- Cover happy path, edge cases, validation, negative flows, persistence.
+- Write steps at the user level ("Type 'Buy milk' into the input"), not the API level ("call `fill`").
+- Put observable outcomes in `- expect:` bullets; each becomes an assertion during generation.
 
 ---
 
-## 2. 生成
+## 2. Generate
 
-目标：根据 spec 文件生成 Playwright 测试文件。也可以选择在 spec 漂移时更新它。
+Goal: take a spec file and produce Playwright test files. Optionally update the spec if it has drifted.
 
-### 2.1 输入
+### 2.1 Inputs
 
-- **Spec 文件**，例如 `specs/basic-operations.plan.md`。
-- **目标**：单个场景（例如 `1.2`）、整个分组（`1`），或者全部。
-- **种子文件**：从场景所属分组的 `**Seed:**` 行读取。
+- **Spec file**, e.g. `specs/basic-operations.plan.md`.
+- **Target**: either a single scenario (e.g. `1.2`), a whole group (`1`), or all.
+- **Seed file**, read from the `**Seed:**` line of the scenario's group.
 
-### 2.2 生成单个场景
+### 2.2 Generate one scenario
 
-对每个目标场景按顺序执行（绝不要并行——场景共享种子会话）：
+For each target scenario, in sequence (never in parallel — scenarios share the seed session):
 
 ```bash
-PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli   # 后台
+PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli   # background
 playwright-cli attach tw-XXXX
 # resume
 ```
 
-**不要** 直接用 playwright-cli 打开应用 URL，必须通过测试进入，以捕获其中任何自定义设置。
+**Do not** just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
 
-逐步执行场景中的 `Steps:`，把 spec 当作计划，把实时应用当作事实来源。如果某一步很模糊（“点击按钮”——哪个按钮？）、引用了已不存在的元素，或与应用真实行为矛盾，就按你的判断处理：更新 spec 以符合实际应用，然后继续。生成过程中编辑 spec 是预期行为。
+Walk the scenario's `Steps:` one by one with `playwright-cli`, treating the spec as the plan and the live app as the source of truth. If a step is vague ("click the button" — which button?), references an element that no longer exists, or contradicts the app's actual behaviour, use your judgement: update the spec to match what the app really does, then keep going. Editing the spec mid-generation is expected.
 
-每个动作都会输出对应的 Playwright TypeScript（见 [test-generation.md](test-generation.md)）：
+Every action prints the equivalent Playwright TypeScript (see [test-generation.md](test-generation.md)):
 
 ```bash
-playwright-cli snapshot                         # 查找引用
+playwright-cli snapshot                         # find refs
 playwright-cli fill e3 "John Doe"               # -> page.getByRole('textbox', {...}).fill(...)
 playwright-cli press Enter
 playwright-cli click e7
 ```
 
-对于每个 `- expect:` 条目，都要加入显式断言。细节见 [test-generation.md](test-generation.md)。
+For each `- expect:` bullet, add an explicit assertion. See [test-generation.md](test-generation.md) for details.
 
-收集生成的代码，并将测试文件写到 spec 中指定的路径：
+Collect the generated code and write the test file at the path given in the spec:
 
 ```ts
 // spec: specs/basic-operations.plan.md
@@ -213,94 +215,96 @@ test.describe("Singing in and out", () => {
 });
 ```
 
-规则：
+Rules:
 
-- **每个文件只写一个测试。** 文件路径、describe 名称和 test 名称都要与 spec 原文一致（去掉序号）。
-- 每个编号步骤前都要加 `// N. <step text>` 注释，然后再写对应动作。
-- describe 分组名直接使用 spec 原文（不要带 `1.` 序号）。
-- 如果项目里有 `./fixtures`，就从那里导入；否则用 `@playwright/test`。
-- **重要**：在进入下一个场景前，关闭 CLI 会话并停止后台测试。
-  
-### 2.3 生成多个场景
+- **One test per file.** File path, describe name, and test name come verbatim from the spec (minus the ordinal).
+- Prefix each numbered step with a `// N. <step text>` comment before its actions.
+- Use the describe group name verbatim from the spec (no `1.` ordinal).
+- Import from `./fixtures` if the project has one; otherwise `@playwright/test`.
+- **Important**: close the CLI session and stop the background test before moving to the next scenario.
 
-对目标场景逐个循环执行 2.2，每个场景之间都重启种子，确保每个测试都从干净页面开始。由于生成的会话名唯一，这样做是安全的并行化前提——只要确保每次测试运行都被停止。
+### 2.3 Generate multiple scenarios
 
-### 2.4 运行生成的测试
+Loop 2.2 over the targeted scenarios one at a time, restarting the seed between each so every test starts from a clean page. This is safe to parallelise due to unique generated session names - just make sure each test run is stopped.
 
-生成后，针对新测试运行一次：
+### 2.4 Run generated tests
+
+After generation, run the new tests once:
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts
 ```
 
-任何失败都进入第 3 节。
+Any failure goes to Section 3.
 
 ---
 
-## 3. 修复
+## 3. Heal
 
-目标：修复失败测试，并在应用预期行为改变时更新 spec。
+Goal: fix failing tests, and update the spec if the app's intended behaviour changed.
 
-### 3.1 找出失败测试
+### 3.1 Find failing tests
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test
 ```
 
-记录失败的 `<file>:<line>` 条目列表，并逐个处理。不要尝试并行修复——共享状态和单一 CLI 会话会让这很脆弱。
+Record the list of failing `<file>:<line>` entries and process them one at a time. Do not attempt parallel fixes — shared state and the single CLI session make that fragile.
 
-### 3.2 调试一个失败
+### 3.2 Debug one failure
 
-以 debug 模式在后台运行单个失败测试，然后附加：
+Run the single failing test in debug mode in the background, then attach:
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts:<line> --debug=cli
-# 等待出现 "Debugging Instructions" 和 tw-XXXX 会话名
+# wait for "Debugging Instructions" and the tw-XXXX session name
 playwright-cli attach tw-XXXX
 ```
 
-测试会在开头暂停。逐步前进，或者运行到失败动作/断言之前，然后诊断：
+The test is paused at the start. Step forward or run to until just before the failing action or assertion, then diagnose:
 
 ```bash
-playwright-cli snapshot                # 元素是否变化 / 移动 / 重命名？
-playwright-cli console                 # 应用侧错误？
-playwright-cli network                 # 请求失败？负载不对？
-playwright-cli show --annotate         # 让用户指出某个位置
+playwright-cli snapshot                # did the element change / move / rename?
+playwright-cli console                 # app-side errors?
+playwright-cli network                 # failed request? wrong payload?
+playwright-cli show --annotate         # ask the user to point somewhere
 ```
 
-常见原因：选择器漂移、新包裹层、标签/ARIA 重命名、时序问题（过渡、异步加载）、应用中的断言文本已更新、测试数据在多次运行间泄漏。
+Common causes: selector drift, new wrapper element, label/ARIA rename, timing (transition, async load), assertion text updated in the app, test data leaking between runs.
 
-用 `playwright-cli` 重新演练修正后的交互——输出中的生成代码就是你要回填到测试里的内容。
+Rehearse the corrected interaction with `playwright-cli` — the generated code in the output is what you paste back into the test.
 
-### 3.3 应用修复
+### 3.3 Apply the fix
 
-编辑测试文件：更新定位器、断言、步骤顺序或输入，以匹配修正后的行为。停止后台调试运行。重新运行单个测试确认通过。
+Edit the test file: update the locator, assertion, step order, or inputs to match the corrected behaviour. Stop the background debug run. Rerun the single test to confirm green.
 
-永远不要把跳过 hook 或加入 sleep 当作修复手段。也永远不要使用 `networkidle`。
+Never skip hooks or add sleeps as a fix. Never use `networkidle`.
 
-### 3.4 与 spec 对齐
+### 3.4 Reconcile with the spec
 
-打开测试文件中 `// spec:` 头部所引用的 spec，并找到与该测试匹配的场景。
+Open the spec referenced by the `// spec:` header in the test file and locate the scenario that matches the test.
 
-- **修复只是技术性的**（定位器漂移、更好的断言形状），而 spec 描述的用户级行为仍然匹配应用 → 不要改 spec。
-- **修复改变了用户可见的步骤、输入、顺序或预期结果**，而这些是 spec 中描述的 → 更新 spec 以匹配现实。保持场景 id 和文件路径不变；只改 step / expect 行。
-- **不确定是应用改动有意为之**（spec 过时）还是回归（测试正确、应用有问题）→ **停下来并询问用户**。提供：
-  - 场景 id（例如 `2.3`），
-  - 与之不符的 spec 行，
-  - 实际观察到的行为（引用 snapshot 摘要或具体结果）。
+- **Fix was purely technical** (locator drift, better assertion shape) and the spec's user-level behaviour still matches the app → leave the spec alone.
+- **Fix changed user-visible steps, inputs, order, or expected outcomes** that the spec describes → update the spec to match reality. Keep the scenario id and file path stable; only the step / expect lines change.
+- **Unclear whether the app change is intentional** (spec is stale) **or a regression** (test was right, app is wrong) → **stop and ask the user**. Provide:
+  - the scenario id (e.g. `2.3`),
+  - the spec lines that no longer match,
+  - the observed app behaviour (quote a snapshot excerpt or a concrete outcome).
 
-只有在用户回答后，才继续：要么更新 spec（有意变更），要么将测试标记为覆盖一个 bug。
+Only after the user answers, either update the spec (intentional change) or file/flag the test as covering a bug (regression).
 
-### 3.5 迭代与放弃
+### 3.5 Iteration and giving up
 
-- 一次只修一个失败；每修完一个都重新运行确认。
-- 如果经过充分调查，你确信测试是正确的而应用是错的，并且用户已确认这是一个 bug：将测试标记为 `test.fixme(...)`，并在注释中指向用户决定或 issue 链接。绝不要悄悄跳过。
+- Fix failures one at a time; rerun after each.
+- If after thorough investigation you are confident the test is correct but the app is wrong _and_ the user has confirmed it's a bug: mark the test `test.fixme(...)` with a comment pointing at the user's decision or issue link. Never silently skip.
 
-## 交叉引用
+---
 
-| 对于...                                         | 参见                                           |
+## Cross-references
+
+| For...                                         | See                                            |
 | ---------------------------------------------- | ---------------------------------------------- |
-| `--debug=cli` / 附加机制                     | [playwright-tests.md](playwright-tests.md)     |
-| `playwright-cli` 操作如何变成 TS           | [test-generation.md](test-generation.md)       |
-| 在探索/生成期间模拟请求                     | [request-mocking.md](request-mocking.md)       |
-| 管理 CLI 浏览器会话                         | [session-management.md](session-management.md) |
+| `--debug=cli` / attach mechanics               | [playwright-tests.md](playwright-tests.md)     |
+| How `playwright-cli` actions become TS         | [test-generation.md](test-generation.md)       |
+| Mocking requests during exploration/generation | [request-mocking.md](request-mocking.md)       |
+| Managing the CLI browser session               | [session-management.md](session-management.md) |

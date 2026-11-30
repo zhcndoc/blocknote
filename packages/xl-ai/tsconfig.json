@@ -20,12 +20,10 @@
     "emitDeclarationOnly": true,
     "composite": true,
     "skipLibCheck": true,
-    "types": ["node"],
-    "paths": {
-      "@shared/*": ["../../shared/*"]
-    }
+    "types": ["node"]
   },
   "include": ["src"],
+  "exclude": ["src/**/*.test.*"],
   "references": [
     {
       "path": "../core"
@@ -35,9 +33,6 @@
     },
     {
       "path": "../xl-multi-column"
-    },
-    {
-      "path": "../../shared"
     }
   ]
 }

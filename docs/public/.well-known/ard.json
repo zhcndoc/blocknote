@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "identifier": "urn:air:blocknotejs.org:docs:blocknote",
+      "displayName": "BlockNote 文档",
+      "type": "text/plain",
+      "url": "https://www.blocknotejs.org/llms.txt",
+      "description": "BlockNote Markdown 文档的机器可读索引，介绍如何在 React 中构建基于区块的富文本编辑器。",
+      "representativeQueries": [
+        "如何在 React 应用中添加 Notion 风格的富文本编辑器？",
+        "如何在 BlockNote 中创建自定义区块？",
+        "如何为 BlockNote 编辑器添加实时协作功能？",
+        "如何用 BlockNote 导入和导出 Markdown？"
+      ]
+    }
+  ]
+}
