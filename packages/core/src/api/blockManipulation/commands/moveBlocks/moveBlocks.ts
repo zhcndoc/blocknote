@@ -1,4 +1,4 @@
-import { GapCursor } from "@tiptap/pm/gapcursor";
+import { GapCursor } from "prosemirror-gapcursor";
 import type { NodeType, Schema } from "prosemirror-model";
 import {
   NodeSelection,
@@ -9,7 +9,7 @@ import {
 import { CellSelection } from "prosemirror-tables";
 
 import { Block } from "../../../../blocks/defaultBlocks.js";
-import type { BlockNoteEditor } from "../../../../editor/BlockNoteEditor";
+import type { BlockNoteEditor } from "../../../../editor/BlockNoteEditor.js";
 import { BlockIdentifier } from "../../../../schema/index.js";
 import {
   isLayoutNode,

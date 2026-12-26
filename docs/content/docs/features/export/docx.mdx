@@ -44,6 +44,12 @@ await Packer.toBuffer(docxDocument);
 
 <Example name="interoperability/converting-blocks-to-docx" />
 
+<a id="image-formats" />
+
+### 图片格式
+
+在浏览器中导出时，会将 WebP 转换为 PNG，并为 SVG 提供备用的 PNG 图片。在服务器端导出时，要嵌入 WebP 或支持无法显示 SVG 的 DOCX 查看器，请让 [`resolveFileUrl`](#exporter-options) 返回 PNG 格式的 `Blob`。如果不进行转换，服务器端导出时会使用指向 WebP 图片的链接。
+
 ### 自定义 Docx 输出文件
 
 `toDocxJsDocument` 接受一个可选的 `options` 参数，允许你自定义文档元数据（比如作者）和节选项（比如页眉和页脚）。
@@ -113,6 +119,8 @@ new DOCXExporter(schema, {
 
 [数学](/docs/features/blocks/math)和[图表](/docs/features/blocks/diagrams)块自带 DOCX 映射——数学内容会导出为原生（可编辑）的 Word 公式，图表会导出为嵌入式图像。有关设置，请参阅[导出数学内容](/docs/features/blocks/math#docx)和[导出图表](/docs/features/blocks/diagrams#exporting)。
 
+<a id="exporter-options" />
+
 ### 导出器选项
 
 `DOCXExporter` 构造函数接受一个可选的 `options` 参数。
@@ -131,3 +139,32 @@ const defaultOptions = {
   colors: COLORS_DEFAULT, // defaults from @blocknote/core
 };
 ```
+
+<a id="fonts" />
+
+### 字体
+
+DOCX 默认嵌入 Inter 18pt 作为正文字体，嵌入 Geist Mono 作为代码字体。设置 `fontFamily` 或 `monoFontFamily` 可更改样式。要在未安装某个自定义字体族的设备上使用该字体族，请将其静态 TTF 文件传给 `fonts`：
+
+```typescript
+import { DOCXExporter, docxDefaultSchemaMappings } from "@blocknote/xl-docx-exporter";
+
+const response = await fetch("/fonts/Lato-Regular.ttf");
+if (!response.ok) throw new Error("Could not load Lato");
+const regular = await response.blob();
+
+const exporter = new DOCXExporter(editor.schema, docxDefaultSchemaMappings, {
+  fontFamily: "Lato",
+  fonts: [{ name: "Lato", regular }],
+});
+```
+
+请使用允许嵌入的静态 TrueType 文件，每个字体族对应一个条目，名称应与文件中声明的名称一致。每种字形样式都接受 `Blob`（包括 `File`）、`ArrayBuffer` 或 `Uint8Array`。如果有粗体、斜体和粗斜体，请分别添加 `bold`、`italic` 和 `boldItalic`。你提供的列表会替换所有内置字体，包括代码字体。如果不想嵌入任何字体，请使用 `fonts: []`。
+
+如果字体使用其他格式，请先调用 [decodeWebFont()](/docs/features/export/pdf#preparing-font-files)。如果得到的是静态 TrueType 字体，请将其字节数据传给 `fonts`。否则，请获取静态 TTF 版本用于嵌入。
+
+要在不嵌入字体的情况下使用它，请设置字体族名称（例如 `fontFamily: "Marianne"`）。读者的设备上必须安装该字体。
+
+如果文件无法读取或格式不受支持，导出会失败并抛出 `FontEmbeddingError`。请根据错误中的字体族和字形样式确定要替换的文件，替换后再重试。
+
+如果你在导出时提供了 `documentOptions.fonts` 或 `documentOptions.externalStyles`，它们会覆盖自动生成的对应值。

@@ -1,6 +1,6 @@
 "use client";
 import { cva } from "class-variance-authority";
-import { Airplay, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { ComponentProps, useEffect, useState } from "react";
 import { cn } from "../../../lib/fumadocs/cn";
@@ -20,7 +20,7 @@ const itemVariants = cva(
 const full = [
   ["light", Sun] as const,
   ["dark", Moon] as const,
-  ["system", Airplay] as const,
+  ["system", Monitor] as const,
 ];
 
 export function ThemeToggle({
@@ -77,6 +77,8 @@ export function ThemeToggle({
         <button
           key={key}
           aria-label={key}
+          aria-pressed={value === key}
+          title={`使用${{ light: "浅色", dark: "深色", system: "系统" }[key]}主题`}
           className={cn(itemVariants({ active: value === key }))}
           onClick={() => setTheme(key)}
         >

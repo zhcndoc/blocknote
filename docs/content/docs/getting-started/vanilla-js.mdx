@@ -57,6 +57,8 @@ editor.mount(document.getElementById("root")!); // 要将编辑器附加到的�
 | 文件面板         | `FilePanelExtension`          |
 | 表格控制柄      | `TableHandlesExtension`       |
 
+要自定义表格控件，请使用 `TableHandlesExtension` 处理悬停、菜单和大小调整。拖动操作现由 `TableReorderExtension` 处理。调用 `startDrag` 时，除了拖动事件，还要传入表格 ID、轴和源单元格。控制柄状态现在存储的是 `blockId`，不再存储块快照，所以请使用 `editor.getBlock(blockId)` 读取当前表格。
+
 UI 元素的具体渲染方式由你决定，而 store 可以让你响应状态变化，从而更新元素的可见性、位置和内容：
 
 ```typescript

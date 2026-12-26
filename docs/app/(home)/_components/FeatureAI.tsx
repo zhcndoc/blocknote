@@ -11,17 +11,18 @@ export const FeatureAI: React.FC = () => {
   const content: Record<string, ContentItem> = {
     toolbar: {
       type: "video",
-      src: "/video/ai-select.mp4",
-      className: "px-4",
+      clip: "ai-select",
     },
     models: {
       type: "image",
-      src: "/img/screenshots/home/any_model.png",
+      src: "/img/screenshots/home/any_model.webp",
+      darkSrc: "/img/screenshots/home/any_model-dark.webp",
       alt: "接入任意模型",
     },
     human: {
       type: "image",
-      src: "/img/screenshots/home/human_in_the_loop.png",
+      src: "/img/screenshots/home/human_in_the_loop.webp",
+      darkSrc: "/img/screenshots/home/human_in_the_loop-dark.webp",
       alt: "人类参与决策",
     },
   };
@@ -56,7 +57,7 @@ export const FeatureAI: React.FC = () => {
       onTabChange={(id) => setActiveTab(id as any)}
       reverse={true}
     >
-      <FeatureWindow content={content[activeTab]} theme="light" />
+      <FeatureWindow content={content[activeTab]} />
     </FeatureSection>
   );
 };

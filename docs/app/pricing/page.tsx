@@ -19,13 +19,37 @@ export const metadata = getFullMetadata({
 const sponsors = [
   // { name: "Semrush", logo: "/img/sponsors/semrush.light.png" },
   // { name: "NLnet", logo: "/img/sponsors/nlnetLight.svg" },
-  { name: "DINUM", logo: "/img/sponsors/dinumLight.svg" },
+  {
+    name: "DINUM",
+    logo: "/img/sponsors/dinumLight.svg",
+    darkLogo: "/img/sponsors/dinumDark.svg",
+  },
   { name: "ZenDiS", logo: "/img/sponsors/zendis.svg" },
-  { name: "OpenProject", logo: "/img/sponsors/openproject.svg" },
-  { name: "Poggio", logo: "/img/sponsors/poggioLight.svg" },
-  { name: "Capitol", logo: "/img/sponsors/capitolLight.svg" },
-  { name: "Twenty", logo: "/img/sponsors/twentyLight.png" },
-  { name: "Deep Origin", logo: "/img/sponsors/deepOrigin.svg" },
+  {
+    name: "OpenProject",
+    logo: "/img/sponsors/openproject.svg",
+    className: "dark:hue-rotate-180 dark:invert",
+  },
+  {
+    name: "Poggio",
+    logo: "/img/sponsors/poggioLight.svg",
+    darkLogo: "/img/sponsors/poggioDark.svg",
+  },
+  {
+    name: "Capitol",
+    logo: "/img/sponsors/capitolLight.svg",
+    darkLogo: "/img/sponsors/capitolDark.svg",
+  },
+  {
+    name: "Twenty",
+    logo: "/img/sponsors/twentyLight.png",
+    darkLogo: "/img/sponsors/twentyDark.png",
+  },
+  {
+    name: "Deep Origin",
+    logo: "/img/sponsors/deepOrigin.svg",
+    className: "dark:hue-rotate-180 dark:invert",
+  },
   // { name: "Krisp", logo: "/img/sponsors/krisp.svg" },
 ];
 
@@ -63,7 +87,7 @@ const tiers: Tier[] = [
       "斜杠菜单与命令",
       "实时协作",
       "评论功能",
-      <span key="xl" className="text-stone-500">
+      <span key="xl" className="text-fd-muted-foreground">
         XL 扩展包对 GPL-3.0 开源项目免费
       </span>,
     ],
@@ -92,7 +116,7 @@ const tiers: Tier[] = [
               closed-source applications. See{" "}
               <Link
                 href="/legal/blocknote-xl-commercial-license"
-                className="text-purple-600 hover:underline"
+                className="text-purple-600 hover:underline dark:text-purple-300"
               >
                 full license terms
               </Link>{" "}
@@ -105,16 +129,16 @@ const tiers: Tier[] = [
     ),
     price: { month: 390, year: 2340 },
     features: [
-      <span key="commercial" className="font-semibold text-stone-900">
+      <span key="commercial" className="text-fd-foreground font-semibold">
         XL 扩展包商业许可：
       </span>,
-      <span key="ai" className="ml-4 text-stone-500">
+      <span key="ai" className="text-fd-muted-foreground ml-4">
         • AI 集成
       </span>,
-      <span key="layouts" className="ml-4 text-stone-500">
+      <span key="layouts" className="text-fd-muted-foreground ml-4">
         • 多栏布局
       </span>,
-      <span key="export" className="ml-4 text-stone-500">
+      <span key="export" className="text-fd-muted-foreground ml-4">
         • 导出为 PDF、Docx、ODT、Email
       </span>,
       "官网与代码仓库展示 Logo",
@@ -122,7 +146,7 @@ const tiers: Tier[] = [
         标准支持（
         <Link
           href="/legal/service-level-agreement"
-          className="text-purple-600 hover:underline"
+          className="text-purple-600 hover:underline dark:text-purple-300"
         >
           查看 SLA
         </Link>
@@ -139,7 +163,10 @@ const tiers: Tier[] = [
     description: "定制授权、专属支持与联合设计合作。",
     price: "定制报价",
     features: [
-      <span key="stack" className="font-semibold text-purple-600">
+      <span
+        key="stack"
+        className="font-semibold text-purple-600 dark:text-purple-300"
+      >
         包含商业版全部内容，另外还提供：
       </span>,
       "定制开发 BlockNote 功能",
@@ -149,7 +176,7 @@ const tiers: Tier[] = [
         优先支持（
         <Link
           href="/legal/service-level-agreement"
-          className="text-purple-600 hover:underline"
+          className="text-purple-600 hover:underline dark:text-purple-300"
         >
           查看 SLA
         </Link>
@@ -163,21 +190,21 @@ const tiers: Tier[] = [
 
 export default function Pricing() {
   return (
-    <div className="bg-gradient-to-b from-white via-stone-50/50 to-white text-stone-900">
+    <div className="from-fd-background via-fd-secondary/50 to-fd-background text-fd-foreground bg-gradient-to-b">
       <div className="mx-auto flex max-w-7xl flex-col items-center px-6 py-24 lg:px-8">
         {/* Header */}
         <div className="mb-12 text-center">
-          <p className="mb-4 text-xs font-bold tracking-widest text-purple-600 uppercase">
+          <p className="mb-4 text-xs font-bold tracking-widest text-purple-600 uppercase dark:text-purple-300">
             定价
           </p>
-          <h1 className="mb-6 font-serif text-5xl text-stone-900 md:text-7xl">
+          <h1 className="text-fd-foreground mb-6 font-serif text-5xl md:text-7xl">
             100% 开源。
             <br />
-            <span className="bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent dark:from-purple-400 dark:to-indigo-400">
               透明定价。
             </span>
           </h1>
-          <p className="mx-auto max-w-2xl text-xl text-stone-500">
+          <p className="text-fd-muted-foreground mx-auto max-w-2xl text-xl">
             BlockNote 的大部分功能都采用宽松许可证，可免费用于任何用途。
             双重授权的 XL 功能（例如 AI）对开源项目免费，但闭源应用需要
             商业许可。
@@ -188,32 +215,39 @@ export default function Pricing() {
         <PricingTiers tiers={tiers} />
 
         {/* Social proof */}
-        <div className="mt-24 w-full border-t border-stone-200 pt-16">
-          <p className="mb-8 text-center text-sm font-medium text-stone-500">
+        <div className="border-fd-border mt-24 w-full border-t pt-16">
+          <p className="text-fd-muted-foreground mb-8 text-center text-sm font-medium">
             受到构建下一代协作产品团队的信赖
           </p>
           <InfiniteSlider gap={48} speed={30} speedOnHover={15}>
             {sponsors.map((sponsor) => (
               <div
                 key={sponsor.name}
-                className="flex h-12 items-center justify-center px-4 opacity-50 grayscale transition-all hover:opacity-100 hover:grayscale-0"
+                className="flex h-12 items-center justify-center px-4 opacity-75 grayscale transition-all hover:opacity-100 hover:grayscale-0 dark:opacity-90 dark:hover:opacity-100"
               >
                 <img
                   src={sponsor.logo}
                   alt={sponsor.name}
-                  className="h-8 max-w-[120px] object-contain"
+                  className={`h-8 max-w-[120px] object-contain ${sponsor.darkLogo ? "dark:hidden" : (sponsor.className ?? "")}`}
                 />
+                {sponsor.darkLogo && (
+                  <img
+                    src={sponsor.darkLogo}
+                    alt={sponsor.name}
+                    className="hidden h-8 max-w-[120px] object-contain dark:block"
+                  />
+                )}
               </div>
             ))}
           </InfiniteSlider>
         </div>
 
         {/* Startup Discounts */}
-        <div className="mt-24 w-full max-w-4xl rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 to-white p-8 text-center sm:p-12">
-          <h2 className="mb-4 text-2xl font-bold text-stone-900 sm:text-3xl">
+        <div className="to-fd-background mt-24 w-full max-w-4xl rounded-3xl border border-purple-100 bg-gradient-to-br from-purple-50 p-8 text-center sm:p-12 dark:border-purple-800 dark:from-purple-900/40">
+          <h2 className="text-fd-foreground mb-4 text-2xl font-bold sm:text-3xl">
             初创团队优惠
           </h2>
-          <p className="mx-auto mb-8 max-w-2xl text-lg text-stone-600">
+          <p className="mx-auto mb-8 max-w-2xl text-lg text-stone-600 dark:text-stone-300">
             正在打造下一件大事？我们很乐意支持早期团队。如果你是种子轮
             初创公司或非营利组织，欢迎联系我们获取商业版特别价格。
           </p>

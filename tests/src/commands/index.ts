@@ -15,6 +15,9 @@ export type CommandContext = Pick<
     page: typeof page;
     userEvent: typeof userEvent;
     setupEditor: SetupEditor;
+    blockDrag: ReturnType<
+      typeof import("./browser/blockDrag.js").bindBlockDrag
+    >;
   };
 
 /** Top-level test fixtures; pass this collection to test.extend unchanged. */
@@ -26,6 +29,16 @@ export const commands: Required<
   MOD,
   browserName,
   selectToLineEndKey,
+  captureEditorClipboard: async ({}, use) => {
+    const { captureEditorClipboard } =
+      await import("../utils/clipboardEvent.js");
+    await use(captureEditorClipboard);
+  },
+  dispatchClipboardEvent: async ({}, use) => {
+    const { dispatchClipboardEvent } =
+      await import("../utils/clipboardEvent.js");
+    await use(dispatchClipboardEvent);
+  },
   screenshotFull: async ({}, use) => {
     const { screenshotFull } = await import("./browser/screenshotFull.js");
     await use(screenshotFull);
@@ -39,6 +52,10 @@ export const commands: Required<
   },
   positionalMouse: async ({}, use) => {
     await use(nodeCommands.positionalMouse);
+  },
+  blockDrag: async ({ onTestFinished }, use) => {
+    const { bindBlockDrag } = await import("./browser/blockDrag.js");
+    await use(bindBlockDrag(onTestFinished));
   },
   imeComposition: async ({}, use) => {
     await use(nodeCommands.imeComposition);

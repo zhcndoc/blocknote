@@ -26,7 +26,7 @@ tryParseHTMLToBlocks(html: string): Block[];
 const blocksFromHTML = editor.tryParseHTMLToBlocks(html);
 ```
 
-`返回值：` 从 HTML 字符串解析得到的区块。
+`返回值：` 从 HTML 字符串解析得到的区块。如果输入未产生任何块，结果就是空数组（`[]`）。例如，`""` 和 `"<video></video>"` 都会返回 `[]`。
 
 尝试从任何 HTML 块级元素创建 `Block` 对象，并从任何 HTML 行内元素创建 `InlineContent` 对象，尽管并非所有 HTML 标签都被识别。如果 BlockNote 未识别某个元素的标签，则会将其解析为段落或纯文本。
 

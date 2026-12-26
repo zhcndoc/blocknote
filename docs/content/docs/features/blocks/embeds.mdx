@@ -36,6 +36,8 @@ type FileBlock = {
 
 `caption:` 文件说明。默认值为 `""`。
 
+<a id="image" />
+
 ## 图片
 
 **配置选项**
@@ -60,7 +62,6 @@ type ImageBlock = {
     name: string;
     url: string;
     caption: string;
-    showPreview: boolean;
     previewWidth: number | undefined;
   };
   content: undefined;
@@ -72,13 +73,11 @@ type ImageBlock = {
 
 `textAlignment:` 图片的对齐方式。默认值为 `"left"`。
 
-`name:` 图片文件名称。默认值为 `""`。
+`name:` 图片的替代文本。默认为 `""`，此时会省略 `alt` 属性。
 
 `url:` 图片 URL。默认值为 `""`。
 
 `caption:` 图片说明。默认值为 `""`。
-
-`showPreview:` 是否显示图片预览还是链接。默认值为 `true`。
 
 `previewWidth:` 图片预览宽度，单位为像素。默认值为 `undefined`（无固定宽度）。
 
@@ -106,7 +105,6 @@ type VideoBlock = {
     name: string;
     url: string;
     caption: string;
-    showPreview: boolean;
     previewWidth: number | undefined;
   };
   content: undefined;
@@ -123,8 +121,6 @@ type VideoBlock = {
 `url:` 视频 URL。默认值为 `""`。
 
 `caption:` 视频说明。默认值为 `""`。
-
-`showPreview:` 是否显示视频播放器还是链接。默认值为 `true`。
 
 `previewWidth:` 视频预览宽度，单位为像素。默认值为 `undefined`（无固定宽度）。
 
@@ -151,7 +147,6 @@ type AudioBlock = {
     name: string;
     url: string;
     caption: string;
-    showPreview: boolean;
   };
   content: undefined;
   children: Block[];
@@ -165,5 +160,3 @@ type AudioBlock = {
 `url:` 音频 URL。默认值为 `""`。
 
 `caption:` 音频说明。默认值为 `""`。
-
-`showPreview:` 是否显示音频播放器还是链接。默认值为 `true`。

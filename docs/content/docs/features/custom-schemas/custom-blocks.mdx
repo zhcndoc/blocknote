@@ -180,7 +180,7 @@ type ReactCustomBlockImplementation = {
 
 `renderFrame?:` 用于围绕区块内容及其子区块绘制框架的组件。请参阅[区块框架](#block-frames)。
 
-`toExternalHTML?:` 该组件在区块导出为 HTML、供 BlockNote 之外使用时调用，例如复制到剪贴板时。如果未定义，BlockNote 会使用 `render`（如果该区块定义了 `renderFrame`，也会使用它）转换 HTML。它接收与 `render` 相同的 props，以及另外两个属性：
+`toExternalHTML?:` 该组件在区块导出为 HTML、供 BlockNote 之外使用时调用，例如复制到剪贴板时。如果未定义，BlockNote 会使用 `render`（如果该区块定义了 `renderFrame`，也会使用它）转换 HTML。如果组件不渲染任何内容（`null`），导出的 HTML 就会省略该区块。[布局块](/docs/features/custom-schemas/layout-blocks)是个例外，它会导出为空元素。此组件接受与 `render` 相同的属性，以及两个额外的属性：
 
 - `childrenRef:` React `ref`，用于标记区块子内容应放置的位置，例如 `<details>` 元素内部。若未指定，子区块会跟在当前区块之后。
 
@@ -313,7 +313,7 @@ const schema = BlockNoteSchema.create({
 
 1. 将 `content` 设为 `"none"`，并包含 `name`、`url` 和 `caption` 属性，每个属性的 `default` 都设为 `""`。你可以复用 `@blocknote/core` 导出的 `createFileBlockConfig().propSchema`。
 2. 在块实现中设置 `meta.fileBlockAccept`，例如 PDF 文件使用 `["application/pdf"]`。
-3. 从 `@blocknote/react` 导入并渲染 `FileBlockWrapper`，将渲染属性传给它，并把预览作为子元素。它会提供添加文件按钮、上传加载状态和说明文字；没有预览时，则显示文件名和图标。若希望文件名也显示在预览旁边，请在预览子元素中包含文件名。若需可调整大小的预览，请改用 `ResizableFileBlockWrapper`，并添加数值型 `previewWidth` 属性。添加默认值为 `true` 的布尔型 `showPreview` 属性，让用户可以在预览和文件名与图标之间切换。
+3. 渲染 `@blocknote/react` 中的 `FileBlockWrapper`，向它传入渲染属性，并将预览内容作为子元素。它提供添加文件按钮、上传时的加载状态和说明文字。要在预览旁显示文件名，请将文件名也放入预览子元素中。如果需要可调整大小的预览，请改用 `ResizableFileBlockWrapper`，并添加数值类型的 `previewWidth` 属性。
 4. 将块 spec 添加到你的[schema](/docs/features/custom-schemas#creating-your-own-schema)中，并放在其他接受相同文件的文件块之后：拖放或粘贴文件时，schema 中最后一个匹配的块 spec 会生效。配置 [`uploadFile`](/docs/react/components/image-toolbar#file-upload) 以启用上传。保留 `defaultBlockSpecs.file` 作为未匹配文件的回退类型。若要让用户插入空白区块，请添加[斜杠菜单项](/docs/react/components/suggestion-menus#changing-slash-menu-items)。
 
 目前包装器的 TypeScript 类型针对内置的 `"file"` 区块，因此自定义区块的渲染属性不能直接赋给它。下面的 PDF 示例在包装器边界使用类型断言来处理这一限制。

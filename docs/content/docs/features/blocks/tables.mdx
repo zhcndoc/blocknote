@@ -6,9 +6,7 @@ imageTitle: 表格
 
 # 表格块
 
-表格是一种以网格形式显示数据的简单方式。
-
-表格默认是一种以网格形式显示数据的简单方式。但 BlockNote 也支持更多高级功能，比如：
+表格以网格形式显示数据。默认情况下，每个单元格都包含内联内容，例如带样式的文本和链接。你还可以启用以下功能：
 
 - 拆分单元格
 - 单元格背景色
@@ -32,7 +30,9 @@ const editor = new BlockNoteEditor({
 });
 ```
 
-你可以选择只启用某些功能，也可以全部禁用。这样可以灵活地根据你的应用需求使用表格。
+你可以单独启用每个选项。
+
+<a id="block-shape" />
 
 ## 块的结构
 
@@ -73,6 +73,8 @@ type TableCell = {
 ```
 
 `textColor:` 表格块的文本颜色。默认为 `"default"`。
+
+<a id="options" />
 
 ## 选项
 
@@ -125,3 +127,41 @@ const editor = new BlockNoteEditor({
   },
 });
 ```
+
+<a id="block-tables" />
+
+## 块表格
+
+如果默认表格支持的内联内容无法满足单元格的需求，请使用**块表格**。每个单元格都可以包含模式中的一个或多个块，例如图片、段落和复选列表项。
+
+BlockNote AI 不支持编辑块表格。
+
+我们建议每个[模式](/docs/features/custom-schemas)只使用一种表格类型。要使用块表格，请通过 `.except()` 移除默认的 `table`，然后通过 `.extend()` 添加 `blockTable`：
+
+```ts
+import { BlockNoteSchema } from "@blocknote/core";
+import { blockTable } from "@blocknote/core/blocks/block-table";
+import { useCreateBlockNote } from "@blocknote/react";
+
+const schema = BlockNoteSchema.create()
+  .except({ blockSpecs: ["table"] })
+  .extend({ blockSpecs: { blockTable } });
+
+export function useTableEditor() {
+  return useCreateBlockNote({ schema });
+}
+```
+
+要创建块表格，请在 `initialContent` 或 `editor.insertBlocks` 中使用 `type: "blockTable"`。它的 `blockTableContent` 与[普通表格](#block-shape)具有相同的行和列宽，但每个 `blockTableCell` 的 `content` 中都包含一个块数组。
+
+在此示例中，每个照片单元格都包含一个 [`image`](/docs/features/blocks/embeds#image)，后面紧跟一个用作标题的 [`paragraph`](/docs/features/blocks/typography#paragraph)。每条审阅备注都使用 [`checkListItem`](/docs/features/blocks/list-types#check-list-item)，方便你勾选。表头行使用与普通表格相同的[表格选项](#options)。
+
+<Example name="custom-schema/block-table" />
+
+按 Tab 和 Shift+Tab 可在单元格之间移动。在列表项中，如果可以增加或减少缩进，这两个快捷键会优先调整列表项的缩进。
+
+<a id="existing-documents" />
+
+### 现有文档
+
+更改模式不会转换现有表格。如果你需要打开仍包含 `table` 块的文档，请先省略 `.except()`，直到将这些表格迁移到 `blockTable`。

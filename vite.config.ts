@@ -4,7 +4,10 @@ import { defineConfig } from "vite-plus";
 // than requiring unrelated legacy tests to change in this PR.
 const componentTestFiles = [
   "packages/react/src/components/SideMenu/**/*.browser.test.tsx",
-  "packages/core/src/blocks/Heading/Heading.browser.test.tsx",
+  "packages/core/src/blocks/Code/block.browser.test.tsx",
+  "packages/core/src/blocks/Heading/block.browser.test.tsx",
+  "packages/core/src/blocks/ListItem/CheckListItem/block.browser.test.tsx",
+  "packages/core/src/blocks/ListItem/ToggleListItem/block.browser.test.tsx",
   "packages/react/src/components/FormattingToolbar/FormattingToolbar.browser.test.tsx",
   "packages/react/src/components/FormattingToolbar/DesktopFormattingToolbarController.browser.test.tsx",
   "packages/react/src/components/FormattingToolbar/DefaultButtons/BasicTextStyleButton.browser.test.tsx",
@@ -59,6 +62,11 @@ export default defineConfig({
     // declarations TypeScript consumes. Exclude only task-owned outputs.
     cache: process.env.CI ? false : { scripts: true },
     tasks: {
+      // Local Node run without the post-build smoke suite in `vp run test`.
+      "test:node": {
+        command: "BLOCKNOTE_SKIP_BUILT_TESTS=1 vp test --run --project '!e2e*'",
+        cache: false,
+      },
       // Docker owns image reuse. Always ask the daemon and execute browser runs:
       // image state, installed browsers, and reports aren't task-cache inputs.
       "e2e:image": {
@@ -95,6 +103,11 @@ export default defineConfig({
           input: ["README.md", "scripts/copy-package-readmes.mjs"],
           output: ["packages/core/README.md", "packages/react/README.md"],
         },
+      },
+      // Each preview writes to a new temporary directory.
+      "record:homepage": {
+        command: "node playground/recordings/record.ts",
+        cache: false,
       },
       // The release script is interactive and produces only side-effects
       // (git commit/tag/push, npm publish). It reads a stable file set
@@ -211,7 +224,11 @@ export default defineConfig({
           bundledDependencies: false,
         },
       ],
-      "import-eslint/extensions": ["error", "always", { ignorePackages: true }],
+      "import-eslint/extensions": [
+        "error",
+        "always",
+        { ignorePackages: true, checkTypeImports: true },
+      ],
       // Native oxlint dependency cycle rule to replace previous ESLint rule.
       // Disabled for now: there is a large set of known, pre-existing
       // dependency cycles in core (hubbed around BlockNoteEditor/schema/api).

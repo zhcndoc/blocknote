@@ -114,22 +114,21 @@ if (
 
 ### 字体
 
-默认情况下，导出使用与编辑器匹配的内置字体集：Inter（正文）、Geist Mono（代码）、New Computer Modern Math（数学）和 Noto Color Emoji。若要改用自己的字体，请将字体字节和对应的字体系列名称传递给构造函数：
+PDF 导出时自带 Inter 18pt（正文）、Geist Mono（代码）、New Computer Modern Math 和 Noto Color Emoji。设置 `fonts` 可替换正文、代码和数学字体。**即使提供了自定义字体，Noto Color Emoji 仍会用作后备字体。**要保留它，请省略 `emojiFont`。要替换它，请提供自己的表情符号字体文件，并将 `emojiFontFamily` 设置为该文件中的字体族名称。要禁用表情符号后备字体，请设置 `emojiFont: []` 和 `emojiFontFamily: undefined`。要跳过内置的正文、代码和数学字体，请设置 `fonts: []`。
+
+建议优先使用静态 TTF 文件，三种导出器（PDF、DOCX 和 ODT）都可以直接嵌入它们。对于其他格式，请先调用 [decodeWebFont()](#preparing-font-files)，如果导出器支持解码后的字节数据，就可以直接使用。
 
 ```typescript
 const exporter = new PDFExporter(editor.schema, typstDefaultSchemaMappings, {
   fontFamily: "My Font",
   monoFontFamily: "My Mono Font",
-  // Uint8Array[], or a promise of them
-  fonts: [myFontBytes, myMonoFontBytes],
-  // An emoji-capable font; replaces the default independently of `fonts`
-  emojiFont: myEmojiFontBytes,
+  fonts: [bodyFontBytes, monoFontBytes],
 });
 ```
 
-Typst 会根据字体文件本身嵌入的字体系列名称选择字体，因此 `fontFamily` 选项必须与文件声明的名称匹配。不匹配时，结果的 `compileWarnings` 中会出现 `unknown font family` 条目。
+请使用文件中声明的字体族名称。Typst 会在 `compileWarnings` 中报告未知名称。导出器接受 TTF、OTF 和 TTC。对于不受支持或无法读取的文件，`compileErrors` 中会有一个条目指出该文件在正文或表情符号列表中的位置（从 1 开始），方便你替换有问题的文件后再重试。
 
-要扩展默认字体而不是替换它们（例如添加 CJK 字体作为逐字形后备），请展开导出的默认加载器：
+要在默认字体之外添加后备字体，请使用 `loadDefaultBodyFonts()`：
 
 ```typescript
 import {
@@ -144,6 +143,51 @@ const exporter = new PDFExporter(editor.schema, typstDefaultSchemaMappings, {
   fonts: loadDefaultBodyFonts().then((fonts) => [...fonts, notoSansSCBytes]),
 });
 ```
+
+<a id="preparing-font-files" />
+
+#### 准备字体文件
+
+使用 `decodeWebFont()` 可以处理静态 TTF 以外的字体，也可以通过一个 API 处理混合格式。向它传入 `Blob`（包括 `File`）、`ArrayBuffer` 或 `Uint8Array`。它会根据字节数据检测格式，原样返回 TTF、OTF 和 TTC，并解包 WOFF 和 WOFF2。遇到无法识别的格式时会返回 `unsupported-format`。请使用许可证允许嵌入的字体，如果是 Web 字体，许可证还必须允许解包。
+
+```typescript
+import { decodeWebFont } from "@blocknote/xl-pdf-exporter/font";
+
+const result = await decodeWebFont(fontFile);
+if (result.error !== undefined) {
+  throw new Error(`Could not prepare the font: ${result.error}`);
+}
+const fontBytes = result.bytes;
+```
+
+解码会保留字体轮廓。PDF 支持 TrueType 和 CFF 轮廓，DOCX 和 ODT 则要求嵌入静态 TrueType 字体。
+
+<a id="unpacking-webfonts" />
+
+##### 解包 Web 字体
+
+对于部署前就已确定的 Web 字体，请在**构建时运行一次**同一个辅助函数，并随应用分发得到的文件。这样就无需每个浏览器重复转换。对于运行时选择的字体，例如用户上传的字体，请按上面的示例在浏览器中调用辅助函数。
+
+在 Node.js 18 或更高版本中，将此脚本保存为 `unpack-font.mjs`，然后运行 `node unpack-font.mjs Font-Regular.woff2`：
+
+```js
+import { readFile, writeFile } from "node:fs/promises";
+import { decodeWebFont } from "@blocknote/xl-pdf-exporter/font";
+
+const source = process.argv[2];
+const result = await decodeWebFont(await readFile(source));
+if (result.error !== undefined) {
+  throw new Error(`Could not unpack ${source}: ${result.error}`);
+}
+await writeFile(
+  `${source.replace(/\.woff2?$/i, "")}.${result.extension}`,
+  result.bytes,
+);
+```
+
+此脚本接受 `.woff` 和 `.woff2`。请为需要的每种字形样式分别运行一次。
+
+WOFF 使用运行时的 `DecompressionStream` API（Chrome 80+、Firefox 113+、Safari 16.4+ 或 Node.js 18+）。WOFF2 按需加载 JavaScript 解码器，并在原生 Brotli 可用时使用它。两种解码器都无需 WebAssembly。此辅助函数接受最大为 30 MiB 的文件，并会拒绝解码后大于 30 MiB 的字体。
 
 ### 自托管编译器
 
@@ -172,12 +216,9 @@ const defaultOptions = {
   dictionary: locales.en,
   // the colors used for highlighting, background colors and font colors
   colors: COLORS_DEFAULT, // defaults from @blocknote/core
-  // font families (DEFAULT_FONT_FAMILY / DEFAULT_MONO_FONT_FAMILY) and the
-  // font bytes they resolve against - see "Fonts" above
+  // font families; omit fonts and emojiFont to use the bundled files
   fontFamily: "Inter 18pt",
   monoFontFamily: "Geist Mono",
-  fonts: loadDefaultBodyFonts(),
-  emojiFont: loadDefaultEmojiFont(),
   // base font size in points
   fontSize: 12,
   // where the compiler wasm loads from - see "Self-hosting the compiler"
